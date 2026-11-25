@@ -55,6 +55,59 @@ class Order {
   });
 
   bool get isDraft => status.toLowerCase() == 'draft';
+  bool get isWaitingApproval =>
+      status.toLowerCase() == 'draft' ||
+      status.toLowerCase() == 'pending' ||
+      (!hasAdminPrice && !isCompleted && !isCancelled);
+  bool get isQuoted => status.toLowerCase() == 'quoted';
+  bool get isConfirmed => status.toLowerCase() == 'confirmed';
+  bool get isPreparing => status.toLowerCase() == 'preparing' || status.toLowerCase() == 'processing';
+  bool get isCompleted => status.toLowerCase() == 'completed' || status.toLowerCase() == 'delivered';
+  bool get isCancelled => status.toLowerCase() == 'cancelled';
+
+  /// True ONLY if an official price/quotation has been issued by the admin portal (via invoice/quotation)
+  bool get hasAdminPrice => invoice != null && invoice!.totalAmount > 0;
+
+  /// The official price from the admin portal (null if not quoted by admin yet)
+  double? get adminPrice => hasAdminPrice ? invoice!.totalAmount : null;
+
+  /// Whether final pricing is still awaiting admin quotation and approval
+  bool get isPricePending => !hasAdminPrice && !isCompleted && !isCancelled;
+
+  /// Effective amount: ONLY returns price if set by admin portal (via invoice/quotation),
+  /// otherwise returns 0.0 so dummy 1000/1500 amounts are never displayed.
+  double get effectiveAmount {
+    if (invoice != null && invoice!.totalAmount > 0) {
+      return invoice!.totalAmount;
+    }
+    return 0.0;
+  }
+
+  /// Friendly human-readable status text
+  String get displayStatus {
+    if (!hasAdminPrice && !isCompleted && !isCancelled) {
+      return 'WAITING FOR ADMIN APPROVAL';
+    }
+    switch (status.toLowerCase()) {
+      case 'draft':
+      case 'pending':
+        return 'WAITING FOR ADMIN APPROVAL';
+      case 'quoted':
+        return 'QUOTATION APPROVED';
+      case 'confirmed':
+        return 'CONFIRMED';
+      case 'preparing':
+      case 'processing':
+        return 'PREPARING';
+      case 'completed':
+      case 'delivered':
+        return 'COMPLETED';
+      case 'cancelled':
+        return 'CANCELLED';
+      default:
+        return status.toUpperCase();
+    }
+  }
 
   factory Order.fromJson(Map<String, dynamic> json) {
     final itemsList = json['order_items'] ?? json['items'] ?? [];
@@ -66,6 +119,18 @@ class Order {
     }
 
     final invoiceJson = json['invoice'];
+    final quotationJson = json['quotation'];
+    Invoice? parsedInvoice;
+    if (invoiceJson is Map<String, dynamic>) {
+      parsedInvoice = Invoice.fromJson(invoiceJson);
+    } else if (quotationJson is Map<String, dynamic>) {
+      parsedInvoice = Invoice(
+        id: quotationJson['id']?.toString() ?? '',
+        invoiceNumber: quotationJson['quotation_number']?.toString(),
+        totalAmount: parseDouble(quotationJson['grand_total'] ?? quotationJson['total_amount']),
+        paymentStatus: 'pending',
+      );
+    }
 
     return Order(
       id: json['id']?.toString() ?? '',
@@ -84,7 +149,7 @@ class Order {
       createdAt: json['created_at'] != null || json['createdAt'] != null
           ? DateTime.tryParse((json['created_at'] ?? json['createdAt']).toString())
           : null,
-      invoice: invoiceJson is Map<String, dynamic> ? Invoice.fromJson(invoiceJson) : null,
+      invoice: parsedInvoice,
     );
   }
 

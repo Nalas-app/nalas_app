@@ -181,6 +181,7 @@ class CartProvider extends ChangeNotifier {
         .map((item) => {
               'menu_item_id': item.menuItem.id,
               'quantity': item.quantity,
+              'unit_price': item.menuItem.pricePerUnit,
               'customizations': {},
             })
         .toList();

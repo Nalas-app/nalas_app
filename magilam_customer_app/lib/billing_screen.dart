@@ -120,11 +120,16 @@ class BillingScreen extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  "Total: ₹${total.toStringAsFixed(2)}",
+                  "Estimated Total: ₹${total.toStringAsFixed(2)}",
                   style: const TextStyle(
-                    fontSize: 22,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  "(Price will be confirmed after admin quotation)",
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
                 const SizedBox(height: 15),
                 SizedBox(
@@ -157,13 +162,13 @@ class BillingScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Your order has been submitted successfully.',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                  'Waiting for Admin Approval',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.orange),
                                 ),
                                 const SizedBox(height: 10),
                                 const Text(
-                                  'Our team will review your order, prepare a quote, and confirm it shortly.\n\nYou can track your order status in Order History.',
-                                  style: TextStyle(color: Colors.black54, fontSize: 13),
+                                  'Your order has been submitted. The admin team will review your menu, prepare a quotation, and approve the price.\n\nOnce approved, the final price will reflect in Order History for you to review and pay.',
+                                  style: TextStyle(color: Colors.black87, fontSize: 13),
                                 ),
                                 if (result.orderId != null) ...[
                                   const SizedBox(height: 10),
@@ -199,7 +204,7 @@ class BillingScreen extends StatelessWidget {
                     },
                     child: cartProvider.isLoadingEstimate
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text("Confirm Order"),
+                      : const Text("Submit Order for Approval"),
                   ),
                 ),
               ],

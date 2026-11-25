@@ -25,13 +25,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       case 'delivered':
       case 'completed':
         return Colors.green;
+      case 'quoted':
+        return Colors.blue;
       case 'confirmed':
       case 'processing':
+      case 'preparing':
         return Colors.orange;
       case 'cancelled':
         return Colors.red;
       case 'draft':
-        return Colors.blueGrey;
+      case 'pending':
+        return Colors.amber.shade800;
       default:
         return Colors.grey;
     }
@@ -42,14 +46,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       case 'delivered':
       case 'completed':
         return Icons.check_circle;
+      case 'quoted':
+        return Icons.request_quote;
       case 'confirmed':
         return Icons.thumb_up;
       case 'processing':
+      case 'preparing':
         return Icons.hourglass_bottom;
       case 'cancelled':
         return Icons.cancel;
       case 'draft':
-        return Icons.edit_note;
+      case 'pending':
+        return Icons.pending_actions;
       default:
         return Icons.receipt_long;
     }
@@ -201,7 +209,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  order.status.toUpperCase(),
+                                  order.displayStatus,
                                   style: TextStyle(
                                     color: statusColor,
                                     fontWeight: FontWeight.bold,
@@ -214,12 +222,41 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
                           const Divider(height: 20),
 
-                          // Details rows
-                          if (order.totalAmount > 0)
-                            _buildInfoRow(Icons.currency_rupee, "₹${order.totalAmount.toStringAsFixed(2)}"),
+                          // Details rows - ONLY show price if set/quoted by admin portal
+                          if (order.isCompleted && order.hasAdminPrice)
+                            _buildInfoRow(
+                              Icons.check_circle_outline,
+                              "Paid: ₹${order.adminPrice!.toStringAsFixed(2)}",
+                              color: Colors.green.shade700,
+                              isBold: true,
+                            )
+                          else if (order.isCompleted)
+                            _buildInfoRow(
+                              Icons.check_circle_outline,
+                              "Completed",
+                              color: Colors.green.shade700,
+                              isBold: true,
+                            )
+                          else if (order.hasAdminPrice)
+                            _buildInfoRow(
+                              Icons.request_quote,
+                              "Quoted: ₹${order.adminPrice!.toStringAsFixed(2)}",
+                              color: Colors.blue.shade800,
+                              isBold: true,
+                            )
+                          else
+                            _buildInfoRow(
+                              Icons.hourglass_top,
+                              "Price: Waiting for Admin Approval",
+                              color: Colors.amber.shade900,
+                              isBold: true,
+                            ),
 
                           if (order.eventDate != null)
-                            _buildInfoRow(Icons.calendar_today, "Date: ${order.eventDate}"),
+                            _buildInfoRow(
+                              Icons.calendar_today,
+                              "Date: ${order.eventDate!.contains('T') ? order.eventDate!.split('T')[0] : order.eventDate!}",
+                            ),
 
                           if (order.eventTime != null)
                             _buildInfoRow(Icons.access_time, "Time: ${order.eventTime}"),
@@ -279,14 +316,23 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String text) {
+  Widget _buildInfoRow(IconData icon, String text, {Color? color, bool isBold = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: Colors.grey),
+          Icon(icon, size: 16, color: color ?? Colors.grey),
           const SizedBox(width: 8),
-          Text(text, style: const TextStyle(fontSize: 13)),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13,
+                color: color ?? Colors.black87,
+                fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ),
         ],
       ),
     );

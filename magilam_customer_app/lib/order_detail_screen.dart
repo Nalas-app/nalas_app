@@ -34,13 +34,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       case 'delivered':
       case 'completed':
         return Colors.green;
+      case 'quoted':
+        return Colors.blue;
       case 'confirmed':
       case 'processing':
+      case 'preparing':
         return Colors.orange;
       case 'cancelled':
         return Colors.red;
       case 'draft':
-        return Colors.blueGrey;
+      case 'pending':
+        return Colors.amber.shade800;
       default:
         return Colors.grey;
     }
@@ -249,7 +253,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    order.status.toUpperCase(),
+                                    order.displayStatus,
                                     style: TextStyle(
                                       color: statusColor,
                                       fontWeight: FontWeight.bold,
@@ -260,19 +264,178 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               ],
                             ),
                           ),
-                          if (order.totalAmount > 0)
-                            Text(
-                              "₹${order.totalAmount.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.mossGreen,
-                              ),
+                          if (!order.hasAdminPrice)
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.hourglass_top, size: 16, color: Colors.amber.shade800),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      "Pending Approval",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.amber.shade900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Text(
+                                  "Price pending quote",
+                                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                                ),
+                              ],
+                            )
+                          else if (order.isCompleted)
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  "₹${order.adminPrice!.toStringAsFixed(2)}",
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                                const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.check_circle, size: 13, color: Colors.green),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      "Paid & Completed",
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.green,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            )
+                          else
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  "₹${order.adminPrice!.toStringAsFixed(2)}",
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.blue,
+                                  ),
+                                ),
+                                const Text(
+                                  "Quotation Approved",
+                                  style: TextStyle(fontSize: 11, color: Colors.blue, fontWeight: FontWeight.w600),
+                                ),
+                              ],
                             ),
                         ],
                       ),
                     ),
                   ),
+
+                  // Contextual Status Info Banner
+                  if (order.isPricePending) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      color: Colors.amber.shade50,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Icon(Icons.pending_actions, color: Colors.amber.shade800, size: 28),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Waiting for Admin Approval",
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(
+                                    "Your order has been submitted. The admin will review your menu and guests, prepare a quotation, and approve the price shortly.",
+                                    style: TextStyle(fontSize: 12, color: Colors.black87),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ] else if (order.isQuoted && order.hasAdminPrice) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      color: Colors.blue.shade50,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.request_quote, color: Colors.blue, size: 28),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "Quotation Approved by Admin",
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    "Admin has approved the quotation of ₹${order.adminPrice!.toStringAsFixed(2)}. You can now proceed to pay via UPI.",
+                                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ] else if (order.isCompleted) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      color: Colors.green.shade50,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.check_circle, color: Colors.green, size: 28),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "Order Completed",
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.green),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    "All catering work has been completed by admin.${order.hasAdminPrice ? ' Total amount paid: ₹${order.adminPrice!.toStringAsFixed(2)}.' : ''}",
+                                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
 
@@ -293,7 +456,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             if (order.eventType != null)
                               _buildDetailRow(Icons.event, "Type", order.eventType!),
                             if (order.eventDate != null)
-                              _buildDetailRow(Icons.calendar_today, "Date", order.eventDate!),
+                              _buildDetailRow(
+                                Icons.calendar_today,
+                                "Date",
+                                order.eventDate!.contains('T') ? order.eventDate!.split('T')[0] : order.eventDate!,
+                              ),
                             if (order.eventTime != null)
                               _buildDetailRow(Icons.access_time, "Time", order.eventTime!),
                             if (order.guestCount != null)
@@ -339,7 +506,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 16),
-                                      if (item.totalPrice > 0)
+                                      if (order.hasAdminPrice && item.totalPrice > 0)
                                         Text(
                                           "₹${item.totalPrice.toStringAsFixed(2)}",
                                           style: const TextStyle(fontWeight: FontWeight.bold),
@@ -408,9 +575,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ],
                     ),
 
-                  // UPI Payment Button — shown when order is confirmed and has an unpaid invoice
-                  if (!order.isDraft && order.invoice != null &&
-                      order.invoice!.paymentStatus?.toLowerCase() != 'paid')
+                  // UPI Payment Button — shown only when quotation/invoice is approved by admin and not yet paid
+                  if (order.hasAdminPrice &&
+                      !order.isCompleted &&
+                      !order.isCancelled &&
+                      (order.invoice == null || order.invoice!.paymentStatus?.toLowerCase() != 'paid'))
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -419,14 +588,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => UpiPaymentScreen(
-                                invoiceId: order.invoice!.id,
-                                amount: order.invoice!.totalAmount,
+                                invoiceId: order.invoice?.id.isNotEmpty == true
+                                    ? order.invoice!.id
+                                    : order.id,
+                                amount: order.adminPrice!,
                               ),
                             ),
                           );
                         },
                         icon: const Icon(Icons.qr_code),
-                        label: const Text("Pay via UPI"),
+                        label: Text("Pay ₹${order.adminPrice!.toStringAsFixed(2)} via UPI"),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.mossGreen,
                           foregroundColor: Colors.white,
