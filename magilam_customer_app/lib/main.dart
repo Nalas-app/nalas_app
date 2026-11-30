@@ -55,16 +55,8 @@ class MyApp extends StatelessWidget {
       title: 'Magilam Foods',
 
       themeMode: themeProvider.themeMode,
-      theme: ThemeData(
-        scaffoldBackgroundColor: AppColors.sandalBackground,
-        primaryColor: AppColors.mossGreen,
-        useMaterial3: true,
-        brightness: Brightness.light,
-      ),
-      darkTheme: ThemeData(
-        brightness: Brightness.dark,
-        primaryColor: AppColors.mossGreen,
-      ),
+      theme: lightTheme,
+      darkTheme: darkThemeData,
 
       home: const SplashScreen(),
 

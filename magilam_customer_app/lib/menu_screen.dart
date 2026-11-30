@@ -216,7 +216,11 @@ class _MenuScreenState extends State<MenuScreen> {
                     final item = displayItems[index];
                     int qty = cart.getQuantity(item.id);
 
+                    final isDark = Theme.of(context).brightness == Brightness.dark;
                     return Card(
+                      color: isDark ? AppColors.darkCard : Colors.white,
+                      surfaceTintColor: Colors.transparent,
+                      elevation: 2,
                       margin: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       shape: RoundedRectangleBorder(
@@ -235,11 +239,22 @@ class _MenuScreenState extends State<MenuScreen> {
                                 ),
                               )
                             : null,
-                        title: Text(item.name),
+                        title: Text(
+                          item.name,
+                          style: TextStyle(
+                            color: isDark ? AppColors.darkText : AppColors.textDark,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text("₹${item.pricePerUnit} per ${item.baseUnit}"),
+                            Text(
+                              "₹${item.pricePerUnit} per ${item.baseUnit}",
+                              style: TextStyle(
+                                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                              ),
+                            ),
                             if (item.minQuantity > 1)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
@@ -258,11 +273,18 @@ class _MenuScreenState extends State<MenuScreen> {
                             ? ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.mossGreen,
+                                  foregroundColor: Colors.white,
                                 ),
                                 onPressed: () {
                                   cart.addItem(item);
                                 },
-                                child: const Text("Add"),
+                                child: const Text(
+                                  "Add",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               )
                             : Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -274,16 +296,22 @@ class _MenuScreenState extends State<MenuScreen> {
                                           : Icons.remove,
                                       color: qty <= item.minQuantity.toInt()
                                           ? Colors.red
-                                          : Colors.black,
+                                          : (isDark ? AppColors.darkText : AppColors.textDark),
                                     ),
                                     onPressed: () => cart.removeItem(item.id),
                                   ),
                                   Text(
                                     qty.toString(),
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? AppColors.darkText : AppColors.textDark,
+                                    ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.add),
+                                    icon: Icon(
+                                      Icons.add,
+                                      color: isDark ? AppColors.darkText : AppColors.textDark,
+                                    ),
                                     onPressed: () => cart.addItem(item),
                                   ),
                                 ],
@@ -306,6 +334,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.mossGreen,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -322,7 +351,14 @@ class _MenuScreenState extends State<MenuScreen> {
                     }
                     Navigator.pushNamed(context, '/datetime');
                   },
-                  child: const Text("Proceed"),
+                  child: const Text(
+                    "Proceed",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -16,7 +16,8 @@ class ThemeProvider extends ChangeNotifier {
   void _loadTheme() {
     final isDark = _storageService.getThemeMode();
     if (isDark == null) {
-      _themeMode = ThemeMode.system;
+      // Default to Light mode so brand Sandal & Green colors are always applied uniformly on first run
+      _themeMode = ThemeMode.light;
     } else {
       _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
     }

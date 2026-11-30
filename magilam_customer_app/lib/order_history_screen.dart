@@ -169,7 +169,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 final order = orderProvider.orders[index];
                 final statusColor = _statusColor(order.status);
 
+                final isDark = Theme.of(context).brightness == Brightness.dark;
                 return Card(
+                  color: isDark ? AppColors.darkCard : Colors.white,
+                  surfaceTintColor: Colors.transparent,
                   margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
