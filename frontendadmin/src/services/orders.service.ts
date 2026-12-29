@@ -61,6 +61,18 @@ export interface CreateOrderPayload {
   }[];
 }
 
+export interface BookingRules {
+  threshold_days: number;
+  min_advance_days: number;
+  today_date: string;
+  earliest_event_date: string;
+}
+
+export const getBookingRules = async (): Promise<BookingRules> => {
+  const response = await api.get('/orders/booking-rules');
+  return response.data.data;
+};
+
 export const createOrder = async (data: CreateOrderPayload): Promise<Order> => {
   const response = await api.post('/orders', data);
   return response.data.data;
