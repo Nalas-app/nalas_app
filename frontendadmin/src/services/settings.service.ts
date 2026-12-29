@@ -29,10 +29,18 @@ export interface SmtpConfig {
   from_name?: string;
 }
 
+export interface OrderConfig {
+  threshold_days?: number | "";
+  min_advance_days?: number;
+  today_date?: string;
+  earliest_event_date?: string;
+}
+
 export interface SettingsData {
   quotation_config?: QuotationConfig;
   business_info?: BusinessInfo;
   smtp_config?: SmtpConfig;
+  order_config?: OrderConfig;
 }
 
 export const getAllSettings = async (): Promise<SettingsData> => {
@@ -46,6 +54,11 @@ export const getAllSettings = async (): Promise<SettingsData> => {
   });
   
   return settingsMap as SettingsData;
+};
+
+export const getOrderConfig = async (): Promise<OrderConfig> => {
+  const response = await api.get("/settings/order_config");
+  return response.data.data?.value || response.data.data;
 };
 
 export const updateSetting = async (key: string, data: any): Promise<any> => {

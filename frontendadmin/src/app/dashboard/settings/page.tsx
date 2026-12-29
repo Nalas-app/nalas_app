@@ -6,7 +6,8 @@ import {
   updateSetting, 
   QuotationConfig, 
   BusinessInfo, 
-  SmtpConfig 
+  SmtpConfig,
+  OrderConfig
 } from "@/services/settings.service";
 import theme from "@/utils/theme";
 import { getErrorMessage } from "@/utils/errorHandler";
@@ -47,6 +48,13 @@ export default function SettingsPage() {
     from_name: ""
   });
 
+  const [orderConfig, setOrderConfig] = useState<OrderConfig>({
+    threshold_days: 2,
+    min_advance_days: 2,
+    today_date: "",
+    earliest_event_date: ""
+  });
+
   useEffect(() => {
     fetchSettings();
   }, []);
@@ -63,6 +71,16 @@ export default function SettingsPage() {
       }
       if (data.smtp_config) {
         setSmtpConfig({ ...smtpConfig, ...data.smtp_config });
+      }
+      if (data.order_config) {
+        setOrderConfig((prev) => ({
+          ...prev,
+          ...data.order_config,
+          threshold_days:
+            data.order_config?.threshold_days ??
+            data.order_config?.min_advance_days ??
+            2
+        }));
       }
     } catch (err) {
       console.error(err);
@@ -86,7 +104,25 @@ export default function SettingsPage() {
         delete payload.pass;
       }
 
-      await updateSetting(key, payload);
+      if (key === 'order_config') {
+        const parsed = Number(payload.threshold_days);
+        if (
+          payload.threshold_days === "" ||
+          payload.threshold_days === null ||
+          payload.threshold_days === undefined ||
+          !Number.isFinite(parsed) ||
+          !Number.isInteger(parsed) ||
+          parsed < 0 ||
+          parsed > 365
+        ) {
+          setError("Threshold days must be a whole number between 0 and 365.");
+          setIsSubmitting({ ...isSubmitting, [key]: false });
+          return;
+        }
+        await updateSetting(key, { threshold_days: parsed });
+      } else {
+        await updateSetting(key, payload);
+      }
       setSuccessMsg(`Successfully updated ${key.replace('_', ' ')}!`);
       // Refresh to get updated values
       await fetchSettings();
@@ -134,6 +170,93 @@ export default function SettingsPage() {
       )}
 
       <div className="space-y-8">
+
+        {/* ORDER BOOKING THRESHOLD */}
+        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-100 bg-gray-50/50">
+            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <svg className="w-6 h-6 text-[#689F38]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Order Booking Threshold
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Set the mandatory minimum number of days between placing an order and the event delivery date.
+            </p>
+          </div>
+          <div className="p-6">
+            <form onSubmit={(e) => handleUpdate("order_config", orderConfig, e)} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">
+                    Threshold Days
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={365}
+                    step={1}
+                    required
+                    value={orderConfig.threshold_days}
+                    onChange={(e) =>
+                      setOrderConfig({
+                        ...orderConfig,
+                        threshold_days: e.target.value === "" ? "" : Math.floor(Number(e.target.value))
+                      })
+                    }
+                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#689F38]/50 focus:border-[#689F38] text-gray-900 bg-white shadow-sm"
+                  />
+                  <p className="text-xs text-gray-500 mt-1.5">
+                    Default is 2 days. Enter 0 to allow same-day orders.
+                  </p>
+                </div>
+
+                <div className="md:col-span-2 bg-[#F1F8E9] border border-[#DCEDC8] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#558B2F]">Today&apos;s Date</p>
+                    <p className="text-base font-extrabold text-gray-900 mt-1">
+                      {orderConfig.today_date || new Date().toISOString().split("T")[0]}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#558B2F]">Active Gap</p>
+                    <p className="text-base font-extrabold text-gray-900 mt-1">
+                      {orderConfig.threshold_days === "" ? 0 : orderConfig.threshold_days}{" "}
+                      {Number(orderConfig.threshold_days) === 1 ? "day" : "days"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#558B2F]">Earliest Event Date</p>
+                    <p className="text-base font-extrabold text-[#1B5E20] mt-1">
+                      {(() => {
+                        const baseStr = orderConfig.today_date || new Date().toISOString().split("T")[0];
+                        const days = orderConfig.threshold_days === "" ? 0 : Number(orderConfig.threshold_days);
+                        if (!Number.isFinite(days) || days < 0) return orderConfig.earliest_event_date || "-";
+                        const d = new Date(`${baseStr}T00:00:00`);
+                        d.setDate(d.getDate() + Math.floor(days));
+                        return d.toISOString().split("T")[0];
+                      })()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isSubmitting["order_config"]}
+                  className="bg-[#689F38] hover:bg-[#558B2F] text-white px-6 py-2.5 rounded-xl font-bold transition-colors shadow-md shadow-[#689F38]/20 flex items-center min-w-[160px] justify-center"
+                >
+                  {isSubmitting["order_config"] ? (
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    "Save Threshold"
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
         
         {/* QUOTATION CONFIG */}
         <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

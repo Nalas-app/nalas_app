@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { 
     createOrder, 
+    getBookingRules,
+    BookingRules,
     CreateOrderPayload
 } from "@/services/orders.service";
 import { getMenuItems, MenuItem } from "@/services/menu.service";
@@ -14,6 +16,7 @@ export default function CreateOrderPage() {
     const router = useRouter();
     
     const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+    const [bookingRules, setBookingRules] = useState<BookingRules | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -35,8 +38,14 @@ export default function CreateOrderPage() {
     const [selectedQuantity, setSelectedQuantity] = useState<number | "">("");
 
     useEffect(() => {
-        const fetchMenu = async () => {
+        const fetchPrerequisites = async () => {
             try {
+                // Fetch booking rules in parallel (non-blocking fallback if endpoint fails)
+                const rulesPromise = getBookingRules().catch((err) => {
+                    console.warn("Failed to load booking rules:", err);
+                    return null;
+                });
+
                 // Fetch menu
                 let allItems: MenuItem[] = [];
                 let page = 1;
@@ -52,6 +61,10 @@ export default function CreateOrderPage() {
                     }
                 }
                 
+                const rules = await rulesPromise;
+                if (rules) {
+                    setBookingRules(rules);
+                }
                 setMenuItems(allItems.filter(item => item.is_active));
             } catch (err) {
                 setError(getErrorMessage(err, "Failed to load order prerequisites."));
@@ -59,7 +72,7 @@ export default function CreateOrderPage() {
                 setIsLoading(false);
             }
         };
-        fetchMenu();
+        fetchPrerequisites();
     }, []);
 
     const handleAddItem = () => {
@@ -103,6 +116,16 @@ export default function CreateOrderPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        const minDate = bookingRules?.earliest_event_date || new Date().toISOString().split('T')[0];
+        if (formData.event_date && formData.event_date < minDate) {
+            setError(
+                bookingRules
+                    ? `Event date must be at least ${bookingRules.threshold_days} day(s) from today. Earliest allowed date is ${bookingRules.earliest_event_date}.`
+                    : `Event date cannot be earlier than ${minDate}.`
+            );
+            return;
+        }
         
         if (orderItems.length === 0) {
             setError("You must add at least one item to the order.");
@@ -168,7 +191,7 @@ export default function CreateOrderPage() {
                 <div className="space-y-5 bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-max">
                     <h2 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Event Details</h2>
                     
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-bold text-gray-700 mb-1">Event Date</label>
                             <input 
@@ -176,9 +199,14 @@ export default function CreateOrderPage() {
                                 required 
                                 value={formData.event_date} 
                                 onChange={(e) => setFormData({...formData, event_date: e.target.value})}
-                                min={new Date().toISOString().split('T')[0]}
+                                min={bookingRules?.earliest_event_date || new Date().toISOString().split('T')[0]}
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#689F38]/50 text-gray-900 bg-white"
                             />
+                            {bookingRules && (
+                                <p className="text-[11px] text-[#558B2F] font-semibold mt-1">
+                                    Min {bookingRules.threshold_days} {bookingRules.threshold_days === 1 ? "day" : "days"} notice required (earliest: {bookingRules.earliest_event_date})
+                                </p>
+                            )}
                         </div>
                         <div>
                             <label className="block text-sm font-bold text-gray-700 mb-1">Event Time</label>
